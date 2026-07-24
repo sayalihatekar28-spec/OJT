@@ -1,0 +1,37 @@
+ATTENDSYS — SMART ATTENDANCE MANAGEMENT SYSTEM
+Introduction
+================================================
+
+AttendSys is a web-based Smart Attendance Management System developed to simplify 
+and automate the process of tracking student attendance in educational institutions. 
+Traditional attendance methods — such as paper registers or manual spreadsheets — 
+are time-consuming, error-prone, and difficult to analyze. AttendSys addresses these 
+challenges by providing a centralized, role-based digital platform that brings together 
+administrators, teachers, and students under one system.
+
+The platform supports three user roles. Administrators have full control over the 
+system — they can manage users, subjects, and schedules, and monitor institution-wide 
+attendance through a live analytics dashboard. Teachers can mark attendance for their 
+lectures, review student attendance history, and handle attendance correction requests 
+submitted by students. Students can view their own attendance records, track their 
+performance subject-wise, and raise requests for lectures they missed.
+
+AttendSys is built using modern web technologies. The frontend is developed with HTML, 
+CSS, and JavaScript, offering a clean and responsive interface with real-time charts 
+and animated components. The backend is powered by Java Spring Boot, providing a secure 
+REST API with JWT-based authentication and BCrypt password encryption. All data is 
+persisted in a MySQL database using Spring Data JPA.
+
+The system automatically flags students with attendance below 75%, generates detailed 
+reports, and supports data export in CSV and PDF formats. It is designed to be 
+lightweight, easy to deploy, and straightforward to extend — making it suitable as 
+both a production-ready tool and a learning project for full-stack development.
+
+================================================
+Project   : AttendSys
+Frontend  : HTML, CSS, Vanilla JavaScript
+Backend   : Java 25, Spring Boot 3.4
+Database  : MySQL 8.0
+Security  : JWT + BCrypt
+Build Tool: Apache Maven 3.9
+================================================

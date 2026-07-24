@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/ui.css">
+</head>
+<body>
+
+<div class="layout">
+    <div class="sidebar">
+        <div class="sidebar-brand">🎓 AttendSys <span>Teacher Portal</span></div>
+        <button onclick="toggleSidebar()" style="position:absolute;top:14px;right:-18px;display:flex;width:32px;height:32px;background:white;border:1.5px solid #e4e8f0;border-radius:50%;align-items:center;justify-content:center;cursor:pointer;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,0.1);z-index:10;">☰</button>
+        <nav>
+            <div class="nav-item active" onclick="showPage('overview')">
+                <span class="icon">📊</span><span>Overview</span>
+            </div>
+            <div class="nav-item" onclick="showPage('schedule')">
+                <span class="icon">📅</span><span>Today's Schedule</span>
+            </div>
+            <div class="nav-item" onclick="showPage('mark')">
+                <span class="icon">✅</span><span>Mark Attendance</span>
+            </div>
+
+            <div class="nav-item" onclick="showPage('requests')">
+                <span class="icon">📩</span><span>Pending Requests</span>
+            </div>
+            <div class="nav-item" onclick="showPage('students-dash')">
+                <span class="icon">👨‍🎓</span><span>Students</span>
+            </div>
+            <div class="nav-item" onclick="window.location='student-analytics.html'">
+                <span class="icon">🔬</span><span>Student Analytics</span>
+            </div>
+            <div class="nav-item" onclick="showPage('report')">
+                <span class="icon">📋</span><span>Attendance Report</span>
+            </div>
+            <div class="nav-item" onclick="window.location='report.html'">
+                <span class="icon">📄</span><span>Full Report</span>
+            </div>
+            <div class="nav-item" onclick="window.location='low-attendance.html'">
+                <span class="icon">⚠️</span><span>Low Attendance</span>
+            </div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-name" id="sidebarName">Teacher</div>
+            <div>Lecturer Account</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="topbar">
+            <h1 id="pageTitle">Overview</h1>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- Overview -->
+        <div class="page active" id="page-overview">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">👨‍🎓</div>
+                    <div class="stat-info">
+                        <div class="value" id="totalStudents">0</div>
+                        <div class="label">Total Students</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✅</div>
+                    <div class="stat-info">
+                        <div class="value" id="todayPresentCount">0</div>
+                        <div class="label">Present Today</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red">❌</div>
+                    <div class="stat-info">
+                        <div class="value" id="todayAbsentCount">0</div>
+                        <div class="label">Absent Today</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">⏳</div>
+                    <div class="stat-info">
+                        <div class="value" id="pendingCount">0</div>
+                        <div class="label">Pending Requests</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's subject-wise attendance summary -->
+            <div class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                    <h3>📅 Today's Attendance Summary</h3>
+                    <span id="teacherOverviewDate" style="font-size:13px; color:#888;"></span>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Time</th>
+                                <th style="color:#28a745;">✅ Present</th>
+                                <th style="color:#dc3545;">❌ Absent</th>
+                                <th>Total</th>
+                                <th>Attendance %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="todaySummaryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Recent Attendance Requests</h3></div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr><th>Student</th><th>Subject</th><th>Date</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="recentRequestsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Schedule -->
+        <div class="page" id="page-schedule">
+            <div class="card">
+                <div class="card-header">
+                    <h3>📅 My Lectures Today</h3>
+                    <span id="teacherTodayLabel" style="font-size:13px; color:#888;"></span>
+                </div>
+                <div class="card-body">
+                    <div id="teacherScheduleList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mark Attendance -->
+        <div class="page" id="page-mark">
+            <div class="card" style="max-width:600px; margin-bottom:24px;">
+                <div class="card-header"><h3>Mark Attendance for a Lecture</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Subject</label>
+                        <select id="markSubject"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="markDate">
+                    </div>
+                    <button class="btn btn-primary" onclick="loadStudentsForMarking()">Load Students</button>
+                </div>
+            </div>
+
+            <div class="card" id="markingCard" style="display:none;">
+                <div class="card-header">
+                    <h3 id="markingTitle">Mark Attendance</h3>
+                    <button class="btn btn-success btn-sm" onclick="saveAttendance()">Save Attendance</button>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr><th>Student Name</th><th>Roll No</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="markingBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Requests -->
+        <div class="page" id="page-requests">
+            <div class="card">
+                <div class="card-header"><h3>📩 Pending Attendance Requests</h3></div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr><th>Student</th><th>Subject</th><th>Date</th><th>Lecture Time</th><th>Sent At</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="pendingRequestsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Students Dashboard -->
+        <div class="page" id="page-students-dash">
+            <div class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                    <h3>👨‍🎓 All Students</h3>
+                    <select id="studentDashSubFilter" onchange="renderStudentsDashboard()" style="padding:6px 10px; border-radius:6px; border:1.5px solid #ddd; font-size:13px;">
+                        <option value="all">All Subjects</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div class="students-dash-grid" id="studentsDashGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report -->
+        <div class="page" id="page-report">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Attendance Report</h3>
+                    <select id="reportSubjectFilter" onchange="renderReport()" style="padding:6px 10px; border-radius:6px; border:1.5px solid #ddd; font-size:13px;">
+                        <option value="all">All Subjects</option>
+                    </select>
+                </div>
+                <div class="card-body" style="padding:0;">
+                    <table>
+                        <thead>
+                            <tr><th>Student</th><th>Subject</th><th>Present</th><th>Total</th><th>Attendance %</th></tr>
+                        </thead>
+                        <tbody id="reportBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-overlay" id="studentDetailModal">
+    <div class="modal" style="width:680px; max-width:96vw; max-height:88vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
+            <div>
+                <h3 id="sdmName" style="margin-bottom:4px;"></h3>
+                <div id="sdmMeta" style="font-size:13px; color:#888;"></div>
+            </div>
+            <button onclick="closeStudentDetail()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#888;">✕</button>
+        </div>
+
+        <!-- Mini stat row -->
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px;" id="sdmStats"></div>
+
+        <!-- Subject tabs -->
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;" id="sdmSubjectTabs"></div>
+
+        <!-- Lecture-wise table -->
+        <div class="card" style="margin:0;">
+            <div class="card-header">
+                <h3 id="sdmTableTitle" style="font-size:14px;">Lecture-wise Attendance</h3>
+            </div>
+            <div style="padding:0;">
+                <table>
+                    <thead>
+                        <tr><th>Date</th><th>Subject</th><th>Time</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="sdmTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approve/Reject Modal -->
+<div class="modal-overlay" id="requestModal">
+    <div class="modal">
+        <h3>Review Request</h3>
+        <p style="margin-bottom:12px; color:#555; font-size:14px;" id="modalInfo"></p>
+        <div class="form-group">
+            <label>Note to Student (optional)</label>
+            <textarea id="teacherNote" rows="3" placeholder="Add a note..."></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-danger btn-sm" onclick="handleRequest('REJECTED')">Reject</button>
+            <button class="btn btn-success btn-sm" onclick="handleRequest('APPROVED')">Approve</button>
+            <button class="btn btn-sm" style="background:#eee;" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+<script src="../js/db/db.js"></script>
+<script src="../js/db/db.teacher.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/teacher.js"></script>
+</body>
+</html>

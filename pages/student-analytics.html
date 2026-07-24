@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Analytics — AttendSys</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="../css/ui.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            background: #f0f4ff;
+            color: #1a1a2e;
+        }
+
+        /* ── Top Nav ── */
+        .topnav {
+            background: white;
+            border-bottom: 1px solid #e8ecf4;
+            padding: 0 32px;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 60px;
+            box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topnav-brand {
+            font-size: 17px; font-weight: 800;
+            background: linear-gradient(135deg,#4facfe,#a855f7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .topnav-right { display: flex; align-items: center; gap: 12px; }
+        .back-btn {
+            background: none; border: 1.5px solid #e0e4f0; color: #555;
+            padding: 7px 16px; border-radius: 8px; font-size: 13px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .back-btn:hover { border-color: #4facfe; color: #4facfe; }
+        .logout-btn {
+            background: none; border: 1.5px solid #fca5a5; color: #ef4444;
+            padding: 7px 16px; border-radius: 8px; font-size: 13px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { background: #fef2f2; }
+
+        /* ── Page wrapper ── */
+        .page-wrap { max-width: 1200px; margin: 0 auto; padding: 28px 24px 48px; }
+
+        /* ── Student Selector (teacher view) ── */
+        .selector-bar {
+            background: white; border-radius: 14px; padding: 18px 22px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .selector-bar label { font-size: 13px; font-weight: 700; color: #555; }
+        .selector-bar select {
+            padding: 9px 14px; border: 1.5px solid #e0e4f0; border-radius: 10px;
+            font-size: 13px; color: #1a1a2e; outline: none; min-width: 220px;
+            transition: border-color 0.2s;
+        }
+        .selector-bar select:focus { border-color: #4facfe; }
+        .btn-load {
+            background: linear-gradient(135deg,#4facfe,#a855f7);
+            color: white; border: none; padding: 9px 22px; border-radius: 10px;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(79,172,254,0.3); transition: opacity 0.2s;
+        }
+        .btn-load:hover { opacity: 0.88; }
+
+        /* ── Profile Card ── */
+        .profile-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+            border-radius: 20px; padding: 28px 32px;
+            display: flex; align-items: center; gap: 28px;
+            margin-bottom: 24px; position: relative; overflow: hidden;
+            box-shadow: 0 8px 32px rgba(26,26,46,0.25);
+        }
+        .profile-card::before {
+            content: ''; position: absolute; top: -60px; right: -60px;
+            width: 220px; height: 220px; border-radius: 50%;
+            background: rgba(79,172,254,0.08); pointer-events: none;
+        }
+        .profile-card::after {
+            content: ''; position: absolute; bottom: -40px; left: 30%;
+            width: 160px; height: 160px; border-radius: 50%;
+            background: rgba(168,85,247,0.07); pointer-events: none;
+        }
+        .profile-avatar {
+            width: 80px; height: 80px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; font-weight: 800; flex-shrink: 0;
+            border: 3px solid rgba(79,172,254,0.4);
+            box-shadow: 0 0 24px rgba(79,172,254,0.2);
+        }
+        .profile-info { flex: 1; }
+        .profile-name { font-size: 22px; font-weight: 800; color: white; margin-bottom: 4px; }
+        .profile-meta { font-size: 13px; color: rgba(255,255,255,0.45); display: flex; gap: 16px; flex-wrap: wrap; }
+        .profile-meta span { display: flex; align-items: center; gap: 5px; }
+
+        .profile-stats { display: flex; gap: 20px; flex-wrap: wrap; }
+        .ps-item { text-align: center; }
+        .ps-val { font-size: 26px; font-weight: 800; color: white; line-height: 1; }
+        .ps-lbl { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ── Overall Attendance Ring ── */
+        .overall-section {
+            display: grid; grid-template-columns: 280px 1fr; gap: 20px; margin-bottom: 24px;
+        }
+        .ring-card {
+            background: white; border-radius: 18px; padding: 28px 22px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); text-align: center;
+        }
+        .ring-card h3 { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 20px; }
+        .ring-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto 16px; }
+        .ring-wrap canvas { width: 160px !important; height: 160px !important; }
+        .ring-center {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; pointer-events: none;
+        }
+        .ring-pct { font-size: 30px; font-weight: 800; color: #1a1a2e; }
+        .ring-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+        .ring-legend { display: flex; justify-content: center; gap: 16px; font-size: 12px; color: #666; }
+        .rl-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+        /* ── Status Card ── */
+        .status-card {
+            background: white; border-radius: 18px; padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .status-card h3 { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 18px; }
+        .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+        .status-box {
+            border-radius: 14px; padding: 18px; text-align: center;
+        }
+        .sb-green  { background: #f0fdf4; border: 1.5px solid #bbf7d0; }
+        .sb-red    { background: #fef2f2; border: 1.5px solid #fecaca; }
+        .sb-blue   { background: #eff6ff; border: 1.5px solid #bfdbfe; }
+        .sb-purple { background: #faf5ff; border: 1.5px solid #e9d5ff; }
+        .sb-val { font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+        .sb-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sb-green  .sb-val { color: #16a34a; } .sb-green  .sb-lbl { color: #15803d; }
+        .sb-red    .sb-val { color: #dc2626; } .sb-red    .sb-lbl { color: #b91c1c; }
+        .sb-blue   .sb-val { color: #2563eb; } .sb-blue   .sb-lbl { color: #1d4ed8; }
+        .sb-purple .sb-val { color: #7c3aed; } .sb-purple .sb-lbl { color: #6d28d9; }
+
+        /* Shortage warning */
+        .shortage-warn {
+            background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px;
+            padding: 12px 16px; font-size: 13px; color: #92400e; display: none;
+        }
+        .shortage-warn.show { display: block; }
+
+        /* ── Charts Row ── */
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+        .chart-card {
+            background: white; border-radius: 18px; padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .chart-card h3 { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+        .chart-wrap { position: relative; height: 220px; }
+
+        /* ── Subject Cards ── */
+        .subjects-section { margin-bottom: 24px; }
+        .subjects-section h3 { font-size: 15px; font-weight: 700; color: #1a1a2e; margin-bottom: 16px; }
+        .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+
+        .subject-card {
+            background: white; border-radius: 16px; padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            border-left: 4px solid #e0e4f0;
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: cardIn 0.4s ease both;
+        }
+        .subject-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        .subject-card.green  { border-left-color: #22c55e; }
+        .subject-card.yellow { border-left-color: #f59e0b; }
+        .subject-card.red    { border-left-color: #ef4444; }
+
+        @keyframes cardIn { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+
+        .sc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+        .sc-name { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+        .sc-teacher { font-size: 11px; color: #888; margin-top: 2px; }
+        .sc-pct { font-size: 26px; font-weight: 800; }
+        .green .sc-pct  { color: #16a34a; }
+        .yellow .sc-pct { color: #d97706; }
+        .red .sc-pct    { color: #dc2626; }
+
+        /* Dynamic progress bar */
+        .prog-wrap { background: #f0f4ff; border-radius: 20px; height: 8px; margin-bottom: 10px; overflow: hidden; }
+        .prog-bar {
+            height: 8px; border-radius: 20px;
+            transition: width 1s cubic-bezier(0.4,0,0.2,1);
+        }
+        .prog-bar.green  { background: linear-gradient(90deg,#22c55e,#4ade80); }
+        .prog-bar.yellow { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
+        .prog-bar.red    { background: linear-gradient(90deg,#ef4444,#f87171); }
+
+        .sc-stats { display: flex; justify-content: space-between; font-size: 12px; color: #888; }
+        .sc-stats span { font-weight: 600; }
+        .sc-stats .present { color: #16a34a; }
+        .sc-stats .absent  { color: #dc2626; }
+
+        .sc-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 20px;
+            font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+        .badge-good     { background: #dcfce7; color: #15803d; }
+        .badge-low      { background: #fef9c3; color: #a16207; }
+        .badge-critical { background: #fee2e2; color: #b91c1c; }
+
+        /* ── Monthly Table ── */
+        .monthly-card {
+            background: white; border-radius: 18px; padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 24px;
+        }
+        .monthly-card h3 { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 18px; }
+        .monthly-table { width: 100%; border-collapse: collapse; }
+        .monthly-table thead th {
+            padding: 10px 14px; text-align: left; font-size: 11px;
+            font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 2px solid #f0f4ff;
+        }
+        .monthly-table tbody td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #f8f9ff; }
+        .monthly-table tbody tr:last-child td { border-bottom: none; }
+        .monthly-table tbody tr:hover td { background: #f8f9ff; }
+
+        /* ── Color indicators ── */
+        .ind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+        .ind-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .ind.green  .ind-dot { background: #22c55e; }
+        .ind.yellow .ind-dot { background: #f59e0b; }
+        .ind.red    .ind-dot { background: #ef4444; }
+        .ind.green  { color: #16a34a; }
+        .ind.yellow { color: #d97706; }
+        .ind.red    { color: #dc2626; }
+
+        /* ── Empty state ── */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: #aaa;
+        }
+        .empty-state .es-icon { font-size: 52px; margin-bottom: 14px; }
+        .empty-state p { font-size: 14px; }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed; bottom: 28px; right: 28px;
+            background: #1a1a2e; color: white; padding: 13px 20px;
+            border-radius: 12px; font-size: 13px; z-index: 9999;
+            opacity: 0; transform: translateY(16px); transition: all 0.3s; pointer-events: none;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.success { border-left: 3px solid #22c55e; }
+        #toast.error   { border-left: 3px solid #ef4444; }
+        #toast.info    { border-left: 3px solid #4facfe; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f0f4ff; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 768px) {
+            .overall-section, .charts-row { grid-template-columns: 1fr; }
+            .profile-card { flex-direction: column; text-align: center; }
+            .profile-stats { justify-content: center; }
+            .profile-meta { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top Nav -->
+<div class="topnav">
+    <div class="topnav-brand">🎓 AttendSys — Student Analytics</div>
+    <div class="topnav-right">
+        <button class="back-btn" id="backBtn" onclick="goBack()">← Back</button>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+    <!-- Student Selector (shown only for teacher/admin) -->
+    <div class="selector-bar" id="selectorBar" style="display:none;">
+        <label>View Student:</label>
+        <select id="studentSelect">
+            <option value="">— Select a student —</option>
+        </select>
+        <button class="btn-load" onclick="loadStudent()">View Analytics</button>
+    </div>
+
+    <!-- Main content (hidden until student loaded) -->
+    <div id="mainContent" style="display:none;">
+
+        <!-- Profile Card -->
+        <div class="profile-card" id="profileCard">
+            <div class="profile-avatar" id="profileAvatar"></div>
+            <div class="profile-info">
+                <div class="profile-name" id="profileName"></div>
+                <div class="profile-meta" id="profileMeta"></div>
+            </div>
+            <div class="profile-stats" id="profileStats"></div>
+        </div>
+
+        <!-- Overall + Status -->
+        <div class="overall-section">
+            <!-- Doughnut ring -->
+            <div class="ring-card">
+                <h3>Overall Attendance</h3>
+                <div class="ring-wrap">
+                    <canvas id="ringChart"></canvas>
+                    <div class="ring-center">
+                        <div class="ring-pct" id="ringPct">0%</div>
+                        <div class="ring-sub">Overall</div>
+                    </div>
+                </div>
+                <div class="ring-legend">
+                    <span><span class="rl-dot" style="background:#22c55e;"></span>Present</span>
+                    <span><span class="rl-dot" style="background:#ef4444;"></span>Absent</span>
+                </div>
+            </div>
+
+            <!-- Status boxes -->
+            <div class="status-card">
+                <h3>Attendance Summary</h3>
+                <div class="status-grid">
+                    <div class="status-box sb-green">
+                        <div class="sb-val" id="sbPresent">0</div>
+                        <div class="sb-lbl">Present</div>
+                    </div>
+                    <div class="status-box sb-red">
+                        <div class="sb-val" id="sbAbsent">0</div>
+                        <div class="sb-lbl">Absent</div>
+                    </div>
+                    <div class="status-box sb-blue">
+                        <div class="sb-val" id="sbTotal">0</div>
+                        <div class="sb-lbl">Total Classes</div>
+                    </div>
+                    <div class="status-box sb-purple">
+                        <div class="sb-val" id="sbSubjects">0</div>
+                        <div class="sb-lbl">Subjects</div>
+                    </div>
+                </div>
+                <div class="shortage-warn" id="shortageWarn"></div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+            <!-- Monthly bar chart -->
+            <div class="chart-card">
+                <h3>Monthly Attendance Graph</h3>
+                <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+            </div>
+            <!-- Subject radar -->
+            <div class="chart-card">
+                <h3>Subject-wise Radar</h3>
+                <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Subject Cards -->
+        <div class="subjects-section">
+            <h3>📚 Subject-wise Attendance</h3>
+            <div class="subjects-grid" id="subjectsGrid"></div>
+        </div>
+
+        <!-- Monthly Trend Table -->
+        <div class="monthly-card">
+            <h3>📅 Monthly Trend</h3>
+            <table class="monthly-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Total</th>
+                        <th>Attendance %</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="monthlyTableBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+        <div class="es-icon">📊</div>
+        <p>Select a student to view their analytics</p>
+    </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/ui.js"></script>
+<script src="../js/db/db.js"></script>
+<script src="../js/db/db.student.js"></script>
+<script src="../js/db/db.teacher.js"></script>
+<script src="../js/db/db.admin.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/student-analytics.js"></script>
+</body>
+</html>

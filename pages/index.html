@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendSys — Login</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            background: #f0f4ff;
+            background: linear-gradient(145deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            overflow: hidden;
+        }
+
+        /* ══ LEFT PANEL ══ */
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(145deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 40px;
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+
+        /* Animated background circles */
+        .bg-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.08;
+            animation: floatCircle 10s ease-in-out infinite;
+        }
+        .bc1 { width: 400px; height: 400px; background: #4facfe; top: -120px; left: -120px; animation-delay: 0s; }
+        .bc2 { width: 300px; height: 300px; background: #a855f7; bottom: -80px; right: -80px; animation-delay: 3s; }
+        .bc3 { width: 200px; height: 200px; background: #00f2fe; top: 50%; left: 60%; animation-delay: 6s; }
+
+        @keyframes floatCircle {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50%       { transform: translate(20px, -20px) scale(1.05); }
+        }
+
+        /* Brand */
+        .brand {
+            text-align: center;
+            margin-bottom: 48px;
+            position: relative; z-index: 1;
+        }
+        .brand-icon {
+            font-size: 64px;
+            display: block;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 0 24px rgba(79,172,254,0.5));
+            animation: iconPulse 3s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%, 100% { filter: drop-shadow(0 0 24px rgba(79,172,254,0.5)); }
+            50%       { filter: drop-shadow(0 0 40px rgba(79,172,254,0.8)); }
+        }
+        .brand h1 {
+            font-size: 36px; font-weight: 900; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .brand p { font-size: 14px; color: rgba(255,255,255,0.45); margin-top: 8px; }
+
+        /* SVG Illustration */
+        .illustration { position: relative; z-index: 1; width: 100%; max-width: 380px; }
+
+        .illus-card {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            animation: slideUp 0.6s ease both;
+        }
+        .illus-card:nth-child(2) { animation-delay: 0.1s; }
+        .illus-card:nth-child(3) { animation-delay: 0.2s; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .illus-row { display: flex; align-items: center; gap: 14px; }
+        .illus-icon { font-size: 28px; }
+        .illus-text h4 { font-size: 14px; font-weight: 700; color: white; margin-bottom: 3px; }
+        .illus-text p  { font-size: 12px; color: rgba(255,255,255,0.45); }
+
+        /* Mini attendance bar */
+        .mini-bars { display: flex; gap: 4px; margin-top: 12px; align-items: flex-end; height: 40px; }
+        .mini-bar {
+            flex: 1; border-radius: 4px 4px 0 0;
+            background: linear-gradient(180deg, #4facfe, #00f2fe);
+            opacity: 0.7;
+            animation: barGrow 1s ease both;
+        }
+        @keyframes barGrow { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); } }
+
+        /* Floating stats */
+        .float-stat {
+            position: absolute;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 12px;
+            color: white;
+            animation: floatStat 4s ease-in-out infinite;
+            z-index: 2;
+        }
+        .float-stat strong { display: block; font-size: 18px; font-weight: 800; color: #4facfe; }
+        .fs1 { top: 12%; right: 4%; animation-delay: 0s; }
+        .fs2 { bottom: 18%; left: 2%; animation-delay: 2s; }
+        @keyframes floatStat {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-8px); }
+        }
+
+        /* ══ RIGHT PANEL ══ */
+        .right-panel {
+            width: 480px;
+            flex-shrink: 0;
+            flex: 1;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 44px;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        /* Brand title above login form */
+        .login-brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .login-brand .brand-icon {
+            font-size: 52px;
+            display: block;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 16px rgba(79,172,254,0.4));
+            animation: iconPulse 3s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%, 100% { filter: drop-shadow(0 0 16px rgba(79,172,254,0.4)); }
+            50%       { filter: drop-shadow(0 0 32px rgba(79,172,254,0.7)); }
+        }
+        .login-brand h1 {
+            font-size: 32px; font-weight: 900; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #4facfe, #a855f7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 4px;
+        }
+        .login-brand p { font-size: 13px; color: #aaa; }
+
+        .login-box { width: 100%; }
+
+        .login-header { margin-bottom: 32px; }
+        .login-header .welcome { font-size: 12px; font-weight: 700; color: #4facfe; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+        .login-header h2 { font-size: 28px; font-weight: 800; color: #1a1a2e; margin-bottom: 6px; }
+        .login-header p  { font-size: 13px; color: #888; }
+
+        /* Role tabs */
+        .role-tabs { display: flex; gap: 6px; margin-bottom: 28px; background: #f4f6fb; border-radius: 12px; padding: 5px; }
+        .role-tab {
+            flex: 1; padding: 10px 6px; border: none; border-radius: 8px;
+            background: transparent; color: #888; font-size: 12px; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .role-tab .rt-icon { font-size: 18px; }
+        .role-tab:hover { color: #555; background: rgba(255,255,255,0.6); }
+        .role-tab.active {
+            background: white; color: #1a1a2e;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .role-tab.active .rt-icon { filter: none; }
+
+        /* Animated input group */
+        .input-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block; font-size: 12px; font-weight: 700;
+            color: #555; margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.6px;
+            transition: color 0.2s;
+        }
+        .input-group:focus-within label { color: #4facfe; }
+
+        .input-wrap { position: relative; }
+        .input-wrap .input-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            font-size: 16px; pointer-events: none; transition: all 0.2s;
+        }
+        .input-wrap input {
+            width: 100%; padding: 13px 14px 13px 44px;
+            border: 2px solid #e8ecf4; border-radius: 11px;
+            font-size: 14px; color: #1a1a2e; outline: none;
+            transition: all 0.25s; background: #fafbff;
+        }
+        .input-wrap input:focus {
+            border-color: #4facfe;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(79,172,254,0.1);
+        }
+        .input-wrap input.error { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239,68,68,0.08); }
+
+        /* Animated underline effect */
+        .input-wrap::after {
+            content: '';
+            position: absolute; bottom: 0; left: 50%; right: 50%;
+            height: 2px; background: linear-gradient(135deg,#4facfe,#a855f7);
+            border-radius: 0 0 11px 11px;
+            transition: all 0.3s ease;
+        }
+        .input-wrap:focus-within::after { left: 0; right: 0; }
+
+        /* Show/hide password */
+        .pwd-toggle {
+            position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer; font-size: 16px;
+            color: #aaa; transition: color 0.2s; padding: 0;
+        }
+        .pwd-toggle:hover { color: #4facfe; }
+
+        /* Password strength */
+        .pwd-strength-wrap { margin-top: 8px; }
+        .pwd-strength-bar {
+            height: 4px; border-radius: 2px; background: #e8ecf4;
+            overflow: hidden; margin-bottom: 4px;
+        }
+        .pwd-strength-fill {
+            height: 100%; border-radius: 2px;
+            transition: width 0.4s ease, background 0.4s ease;
+            width: 0%;
+        }
+        .pwd-strength-label { font-size: 11px; color: #aaa; }
+
+        /* Remember me + forgot */
+        .form-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .remember-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .remember-wrap input[type="checkbox"] { display: none; }
+        .custom-check {
+            width: 18px; height: 18px; border: 2px solid #e8ecf4; border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .remember-wrap input:checked + .custom-check {
+            background: linear-gradient(135deg,#4facfe,#a855f7);
+            border-color: transparent;
+        }
+        .remember-wrap input:checked + .custom-check::after { content: '✓'; font-size: 11px; color: white; font-weight: 700; }
+        .remember-label { font-size: 13px; color: #555; }
+        .forgot-link { font-size: 13px; color: #4facfe; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .forgot-link:hover { text-decoration: underline; }
+
+        /* Login button */
+        .login-btn {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, #4facfe, #a855f7);
+            border: none; border-radius: 11px; color: white;
+            font-size: 15px; font-weight: 800; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(79,172,254,0.35);
+            transition: all 0.25s; letter-spacing: 0.3px;
+            position: relative; overflow: hidden;
+        }
+        .login-btn::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, #a855f7, #4facfe);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .login-btn:hover::before { opacity: 1; }
+        .login-btn:hover { box-shadow: 0 8px 28px rgba(79,172,254,0.5); transform: translateY(-1px); }
+        .login-btn:active { transform: scale(0.98); }
+        .login-btn span { position: relative; z-index: 1; }
+
+        /* Loading state */
+        .login-btn.loading { pointer-events: none; }
+        .login-btn.loading span::after { content: ' ⏳'; }
+
+        /* Error message */
+        .error-msg {
+            display: none; background: #fef2f2; border: 1px solid #fecaca;
+            border-radius: 10px; padding: 11px 14px; font-size: 13px;
+            color: #b91c1c; margin-top: 14px; text-align: center;
+            animation: shake 0.4s ease;
+        }
+        .error-msg.show { display: block; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* Demo credentials */
+        .demo-creds {
+            margin-top: 24px; padding: 16px;
+            background: #f8f9ff; border-radius: 12px;
+            border: 1px solid #e8ecf4;
+        }
+        .demo-creds p { font-size: 11px; color: #aaa; text-align: center; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .cred-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 12px; color: #555; border-bottom: 1px solid #f0f2f8; }
+        .cred-row:last-child { border-bottom: none; }
+        .cred-row .role-name { font-weight: 700; color: #1a1a2e; }
+        .cred-row .cred-val  { font-family: monospace; color: #4facfe; font-size: 12px; cursor: pointer; }
+        .cred-row .cred-val:hover { text-decoration: underline; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .left-panel { display: none; }
+            .right-panel { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Left Panel -->
+<div class="left-panel">
+    <div class="bg-circle bc1"></div>
+    <div class="bg-circle bc2"></div>
+    <div class="bg-circle bc3"></div>
+
+    <!-- Floating stats -->
+    <div class="float-stat fs1">
+        <strong>94%</strong>
+        Today's Attendance
+    </div>
+    <div class="float-stat fs2">
+        <strong>3</strong>
+        Pending Requests
+    </div>
+
+    <!-- Brand -->
+    <div class="brand">
+        <span class="brand-icon">🎓</span>
+        <h1>AttendSys</h1>
+        <p>Smart Attendance Management Platform</p>
+    </div>
+
+    <!-- Illustration cards -->
+    <div class="illustration">
+        <div class="illus-card">
+            <div class="illus-row">
+                <span class="illus-icon">📊</span>
+                <div class="illus-text">
+                    <h4>Real-time Analytics</h4>
+                    <p>Live attendance tracking & insights</p>
+                </div>
+            </div>
+            <div class="mini-bars">
+                <div class="mini-bar" style="height:60%;animation-delay:0.1s"></div>
+                <div class="mini-bar" style="height:80%;animation-delay:0.2s"></div>
+                <div class="mini-bar" style="height:50%;animation-delay:0.3s"></div>
+                <div class="mini-bar" style="height:90%;animation-delay:0.4s"></div>
+                <div class="mini-bar" style="height:70%;animation-delay:0.5s"></div>
+                <div class="mini-bar" style="height:85%;animation-delay:0.6s"></div>
+                <div class="mini-bar" style="height:65%;animation-delay:0.7s"></div>
+            </div>
+        </div>
+
+        <div class="illus-card">
+            <div class="illus-row">
+                <span class="illus-icon">🤖</span>
+                <div class="illus-text">
+                    <h4>AI-Powered Marking</h4>
+                    <p>Smart suggestions based on history</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="illus-card">
+            <div class="illus-row">
+                <span class="illus-icon">🔔</span>
+                <div class="illus-text">
+                    <h4>Instant Alerts</h4>
+                    <p>Auto-notify low attendance students</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Right Panel -->
+<div class="right-panel">
+    <div class="login-box">
+
+        <!-- Brand (from left panel) -->
+        <div class="login-brand">
+            <span class="brand-icon">🎓</span>
+            <h1>AttendSys</h1>
+            <p>Smart Attendance Management Platform</p>
+        </div>
+
+        <div class="login-header">
+            <div class="welcome">Welcome back</div>
+            <h2>Sign in to AttendSys</h2>
+            <p>Select your role and enter your credentials</p>
+        </div>
+
+        <!-- Role Tabs -->
+        <div class="role-tabs">
+            <button class="role-tab active" onclick="selectRole('student', this)" id="tab-student">
+                <span class="rt-icon">👨‍🎓</span>
+                Student
+            </button>
+            <button class="role-tab" onclick="selectRole('teacher', this)" id="tab-teacher">
+                <span class="rt-icon">👨‍🏫</span>
+                Teacher
+            </button>
+            <button class="role-tab" onclick="selectRole('admin', this)" id="tab-admin">
+                <span class="rt-icon">🛡️</span>
+                Admin
+            </button>
+        </div>
+
+        <input type="hidden" id="role" value="student">
+
+        <!-- Username -->
+        <div class="input-group">
+            <label>Username</label>
+            <div class="input-wrap">
+                <span class="input-icon">👤</span>
+                <input type="text" id="username" placeholder="Enter your username"
+                    autocomplete="username"
+                    oninput="clearError()"
+                    onkeydown="if(event.key==='Enter') document.getElementById('password').focus()">
+            </div>
+        </div>
+
+        <!-- Password -->
+        <div class="input-group">
+            <label>Password</label>
+            <div class="input-wrap">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="password" placeholder="Enter your password"
+                    autocomplete="current-password"
+                    oninput="clearError(); checkPwdStrength(this.value)"
+                    onkeydown="if(event.key==='Enter') login()">
+                <button class="pwd-toggle" type="button" onclick="togglePassword()" id="pwdToggle" title="Show/hide password">👁</button>
+            </div>
+            <div class="pwd-strength-wrap" id="pwdStrengthWrap" style="display:none;">
+                <div class="pwd-strength-bar">
+                    <div class="pwd-strength-fill" id="pwdStrengthFill"></div>
+                </div>
+                <div class="pwd-strength-label" id="pwdStrengthLabel"></div>
+            </div>
+        </div>
+
+        <!-- Remember me + Forgot -->
+        <div class="form-footer">
+            <label class="remember-wrap">
+                <input type="checkbox" id="rememberMe">
+                <div class="custom-check" onclick="toggleRemember()"></div>
+                <span class="remember-label">Remember me</span>
+            </label>
+            <a class="forgot-link" onclick="showForgot()">Forgot password?</a>
+        </div>
+
+        <!-- Login Button -->
+        <button class="login-btn" onclick="login()" id="loginBtn">
+            <span>Sign In →</span>
+        </button>
+
+        <!-- Error -->
+        <div class="error-msg" id="errMsg">
+            ❌ Invalid credentials. Please check your username and password.
+        </div>
+
+        <!-- Demo Credentials -->
+        <div class="demo-creds">
+            <p>Demo Credentials — click to fill</p>
+            <div class="cred-row">
+                <span class="role-name">🛡️ Admin</span>
+                <span class="cred-val" onclick="fillCreds('admin','admin123','admin')">admin / admin123</span>
+            </div>
+            <div class="cred-row">
+                <span class="role-name">👨‍🎓 Amit Sharma</span>
+                <span class="cred-val" onclick="fillCreds('student','pass123','student')">student / pass123</span>
+            </div>
+            <div class="cred-row">
+                <span class="role-name">👨‍🎓 Priya Singh</span>
+                <span class="cred-val" onclick="fillCreds('priya','pass123','student')">priya / pass123</span>
+            </div>
+            <div class="cred-row">
+                <span class="role-name">👨‍🎓 Rahul Verma</span>
+                <span class="cred-val" onclick="fillCreds('rahul','pass123','student')">rahul / pass123</span>
+            </div>
+            <div class="cred-row">
+                <span class="role-name">👨‍🏫 Prof. Kumar</span>
+                <span class="cred-val" onclick="fillCreds('teacher','pass123','teacher')">teacher / pass123</span>
+            </div>
+            <div class="cred-row">
+                <span class="role-name">👨‍🏫 Prof. Meena</span>
+                <span class="cred-val" onclick="fillCreds('meena','pass123','teacher')">meena / pass123</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/db/db.js"></script>
+<script src="../js/common.js"></script>
+<script>
+    // ── Role selection ──
+    function selectRole(role, el) {
+        document.getElementById('role').value = role;
+        document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        clearError();
+        // Update placeholder hints
+        const hints = { student: 'e.g. student', teacher: 'e.g. teacher', admin: 'e.g. admin' };
+        document.getElementById('username').placeholder = hints[role] || 'Enter your username';
+    }
+
+    // ── Show/hide password ──
+    function togglePassword() {
+        const inp = document.getElementById('password');
+        const btn = document.getElementById('pwdToggle');
+        if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+        else                         { inp.type = 'password'; btn.textContent = '👁'; }
+    }
+
+    // ── Password strength ──
+    function checkPwdStrength(val) {
+        const wrap = document.getElementById('pwdStrengthWrap');
+        const fill = document.getElementById('pwdStrengthFill');
+        const lbl  = document.getElementById('pwdStrengthLabel');
+        if (!val) { wrap.style.display = 'none'; return; }
+        wrap.style.display = 'block';
+        let score = 0;
+        if (val.length >= 6)  score++;
+        if (val.length >= 10) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+        const levels = [
+            { w: '20%',  bg: '#ef4444', label: 'Very Weak' },
+            { w: '40%',  bg: '#f97316', label: 'Weak' },
+            { w: '60%',  bg: '#f59e0b', label: 'Fair' },
+            { w: '80%',  bg: '#22c55e', label: 'Strong' },
+            { w: '100%', bg: '#16a34a', label: 'Very Strong' },
+        ];
+        const lvl = levels[Math.min(score, 4)];
+        fill.style.width = lvl.w;
+        fill.style.background = lvl.bg;
+        lbl.textContent = lvl.label;
+        lbl.style.color = lvl.bg;
+    }
+
+    // ── Remember me ──
+    function toggleRemember() {
+        const cb = document.getElementById('rememberMe');
+        cb.checked = !cb.checked;
+    }
+
+    // ── Fill demo credentials ──
+    function fillCreds(username, password, role) {
+        document.getElementById('username').value = username;
+        document.getElementById('password').value = password;
+        selectRole(role, document.getElementById('tab-' + role));
+        clearError();
+        // Animate the login button
+        document.getElementById('loginBtn').style.transform = 'scale(1.02)';
+        setTimeout(() => { document.getElementById('loginBtn').style.transform = ''; }, 200);
+    }
+
+    // ── Clear error ──
+    function clearError() {
+        document.getElementById('errMsg').classList.remove('show');
+        document.getElementById('username').classList.remove('error');
+        document.getElementById('password').classList.remove('error');
+    }
+
+    // ── Forgot password ──
+    function showForgot() {
+        toast('Password reset: contact your administrator.', 'info');
+    }
+
+    // ── Login ──
+    const API = 'http://localhost:8080/api';
+
+    async function login() {
+        const role     = document.getElementById('role').value;
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const remember = document.getElementById('rememberMe').checked;
+        const btn      = document.getElementById('loginBtn');
+        const errEl    = document.getElementById('errMsg');
+
+        if (!username || !password) {
+            if (!username) document.getElementById('username').classList.add('error');
+            if (!password) document.getElementById('password').classList.add('error');
+            errEl.textContent = '⚠️ Please enter both username and password.';
+            errEl.classList.add('show');
+            return;
+        }
+
+        btn.classList.add('loading');
+        btn.querySelector('span').textContent = 'Signing in…';
+
+        try {
+            const res = await fetch(`${API}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            });
+
+            btn.classList.remove('loading');
+            btn.querySelector('span').textContent = 'Sign In →';
+
+            if (!res.ok) {
+                errEl.textContent = '❌ Invalid credentials. Please check your username and password.';
+                errEl.classList.add('show');
+                document.getElementById('username').classList.add('error');
+                document.getElementById('password').classList.add('error');
+                return;
+            }
+
+            const user = await res.json();
+
+            if (remember) localStorage.setItem('ams_remember_user', username);
+            else          localStorage.removeItem('ams_remember_user');
+
+            // Store user + JWT token — IDs now match between localStorage and MySQL
+            DB.init();
+            const localUsers = DB.load('users');
+            const localUser = localUsers.find(u => u.username === user.username);
+            const mergedUser = localUser
+                ? { ...localUser, token: user.token }
+                : { id: String(user.id), name: user.name, username: user.username, role: user.role, token: user.token };
+            sessionStorage.setItem('currentUser', JSON.stringify(mergedUser));
+            sessionStorage.setItem('token', user.token);
+
+            btn.querySelector('span').textContent = '✅ Success!';
+            btn.style.background = 'linear-gradient(135deg,#22c55e,#16a34a)';
+
+            setTimeout(() => {
+                if (role === 'student')      window.location = 'dashboard.html';
+                else if (role === 'teacher') window.location = 'teacher.html';
+                else                         window.location = 'admin.html';
+            }, 500);
+
+        } catch (err) {
+            btn.classList.remove('loading');
+            btn.querySelector('span').textContent = 'Sign In →';
+            errEl.textContent = '⚠️ Cannot connect to server. Is the backend running?';
+            errEl.classList.add('show');
+        }
+    }
+
+    // ── Toast ──
+    function toast(msg, type = 'info') {
+        const t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.className = 'show ' + type;
+        setTimeout(() => { t.className = ''; }, 3000);
+    }
+
+    // ── Auto-fill remembered username ──
+    (function restoreRemember() {
+        DB.init();
+        const saved = localStorage.getItem('ams_remember_user');
+        if (saved) {
+            document.getElementById('username').value = saved;
+            document.getElementById('rememberMe').checked = true;
+        }
+    })();
+</script>
+</body>
+</html>

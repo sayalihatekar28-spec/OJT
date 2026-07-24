@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Low Attendance Alerts — AttendSys</title>
+    <link rel="stylesheet" href="../css/ui.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #fff8f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        /* ── Topnav ── */
+        .topnav {
+            background: white;
+            border-bottom: 2px solid #fee2e2;
+            padding: 0 28px; height: 58px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(239,68,68,0.08);
+            position: sticky; top: 0; z-index: 200;
+        }
+        .topnav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 16px; font-weight: 800; color: #b91c1c;
+        }
+        .topnav-brand .pulse-dot {
+            width: 10px; height: 10px; background: #ef4444;
+            border-radius: 50%; animation: pulse 1.5s infinite;
+            box-shadow: 0 0 0 0 rgba(239,68,68,0.4);
+        }
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+            70%  { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+        }
+        .topnav-right { display: flex; align-items: center; gap: 10px; }
+        .nav-btn { background: none; border: 1.5px solid #e4e8f0; color: #555; padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .nav-btn:hover { border-color: #ef4444; color: #ef4444; }
+        .logout-btn { background: none; border: 1.5px solid #fca5a5; color: #ef4444; padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .logout-btn:hover { background: #fef2f2; }
+
+        /* ── Page wrap ── */
+        .page-wrap { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; }
+
+        /* ── Hero Banner ── */
+        .hero-banner {
+            background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #b91c1c 100%);
+            border-radius: 20px; padding: 28px 32px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 28px; gap: 20px; flex-wrap: wrap;
+            box-shadow: 0 8px 32px rgba(185,28,28,0.25);
+            position: relative; overflow: hidden;
+        }
+        .hero-banner::before {
+            content: '⚠️';
+            position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+            font-size: 100px; opacity: 0.07; pointer-events: none;
+        }
+        .hero-left h1 { font-size: 22px; font-weight: 800; color: white; margin-bottom: 6px; }
+        .hero-left p  { font-size: 13px; color: rgba(255,255,255,0.6); }
+        .hero-stats   { display: flex; gap: 20px; flex-wrap: wrap; }
+        .hs-item { text-align: center; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 14px 20px; }
+        .hs-val  { font-size: 28px; font-weight: 800; color: white; line-height: 1; }
+        .hs-lbl  { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ── Controls Row ── */
+        .controls-row {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 22px; flex-wrap: wrap;
+        }
+        .search-wrap { position: relative; flex: 1; min-width: 200px; }
+        .search-wrap input {
+            width: 100%; padding: 10px 12px 10px 36px;
+            border: 1.5px solid #fecaca; border-radius: 10px;
+            font-size: 13px; outline: none; background: white;
+            transition: border-color 0.2s;
+        }
+        .search-wrap input:focus { border-color: #ef4444; }
+        .search-wrap .si { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #f87171; pointer-events: none; }
+
+        .filter-select {
+            padding: 10px 14px; border: 1.5px solid #fecaca; border-radius: 10px;
+            font-size: 13px; outline: none; background: white; color: #1a1a2e;
+            transition: border-color 0.2s; cursor: pointer;
+        }
+        .filter-select:focus { border-color: #ef4444; }
+
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 10px;
+            font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+        .btn-red    { background: #ef4444; color: white; box-shadow: 0 4px 14px rgba(239,68,68,0.3); }
+        .btn-orange { background: #f97316; color: white; box-shadow: 0 4px 14px rgba(249,115,22,0.3); }
+        .btn-ghost  { background: white; border: 1.5px solid #fecaca; color: #ef4444; }
+        .btn-sm     { padding: 6px 14px; font-size: 12px; }
+
+        /* ── Severity Tabs ── */
+        .severity-tabs {
+            display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap;
+        }
+        .sev-tab {
+            padding: 8px 18px; border-radius: 20px; font-size: 13px;
+            font-weight: 700; cursor: pointer; border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .sev-tab.all     { background: #f4f6fb; color: #555; border-color: #e4e8f0; }
+        .sev-tab.critical{ background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+        .sev-tab.low     { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+        .sev-tab.active  { box-shadow: 0 4px 12px rgba(0,0,0,0.12); transform: translateY(-1px); }
+        .sev-tab.all.active     { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+        .sev-tab.critical.active{ background: #ef4444; color: white; border-color: #ef4444; }
+        .sev-tab.low.active     { background: #f97316; color: white; border-color: #f97316; }
+
+        /* ── Alert Cards Grid ── */
+        .alerts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .alert-card {
+            background: white;
+            border-radius: 16px;
+            border: 1.5px solid #fee2e2;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(239,68,68,0.07);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: cardIn 0.4s ease both;
+        }
+        .alert-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(239,68,68,0.14);
+        }
+        .alert-card.critical { border-color: #fca5a5; }
+        .alert-card.low      { border-color: #fed7aa; }
+
+        @keyframes cardIn { from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:translateY(0);} }
+
+        /* Card top strip */
+        .card-strip { height: 5px; }
+        .card-strip.critical { background: linear-gradient(90deg,#ef4444,#f87171); }
+        .card-strip.low      { background: linear-gradient(90deg,#f97316,#fb923c); }
+
+        .card-body { padding: 18px 20px; }
+
+        /* Student info row */
+        .student-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+        .student-avatar {
+            width: 46px; height: 46px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 800; flex-shrink: 0;
+        }
+        .avatar-critical { background: #fee2e2; color: #b91c1c; }
+        .avatar-low      { background: #fff7ed; color: #c2410c; }
+
+        .student-name { font-size: 15px; font-weight: 700; color: #1a1a2e; margin-bottom: 2px; }
+        .student-meta { font-size: 12px; color: #888; }
+
+        /* Warning badge */
+        .warn-badge {
+            margin-left: auto; padding: 4px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+        .wb-critical { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .wb-low      { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+
+        /* Subject rows */
+        .subject-rows { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+        .subject-row  { display: flex; align-items: center; gap: 10px; }
+        .subj-name    { font-size: 12px; font-weight: 600; color: #444; min-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .prog-wrap    { flex: 1; background: #f4f6fb; border-radius: 20px; height: 7px; overflow: hidden; }
+        .prog-bar     { height: 7px; border-radius: 20px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+        .pb-critical  { background: linear-gradient(90deg,#ef4444,#f87171); }
+        .pb-low       { background: linear-gradient(90deg,#f97316,#fb923c); }
+        .subj-pct     { font-size: 12px; font-weight: 800; min-width: 36px; text-align: right; }
+        .pct-critical { color: #b91c1c; }
+        .pct-low      { color: #c2410c; }
+
+        /* Needed classes info */
+        .needed-info {
+            background: #fff8f5; border: 1px solid #fed7aa; border-radius: 10px;
+            padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        /* Card actions */
+        .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* ── Notification Sent State ── */
+        .notif-sent {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 11px; color: #16a34a; font-weight: 600;
+        }
+
+        /* ── Empty State ── */
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            background: white; border-radius: 16px;
+            border: 1.5px dashed #fecaca;
+        }
+        .empty-state .es-icon { font-size: 56px; margin-bottom: 14px; }
+        .empty-state h3 { font-size: 18px; font-weight: 700; color: #16a34a; margin-bottom: 8px; }
+        .empty-state p  { font-size: 14px; color: #888; }
+
+        /* ── Bulk Actions Bar ── */
+        .bulk-bar {
+            background: white; border: 1.5px solid #fecaca; border-radius: 14px;
+            padding: 14px 20px; display: flex; align-items: center; gap: 14px;
+            margin-bottom: 22px; flex-wrap: wrap;
+        }
+        .bulk-bar p { font-size: 13px; color: #555; flex: 1; }
+        .bulk-bar strong { color: #b91c1c; }
+
+        /* ── Log Panel ── */
+        .log-panel {
+            background: white; border-radius: 16px; border: 1.5px solid #fee2e2;
+            padding: 20px 22px; margin-top: 28px;
+        }
+        .log-panel h3 { font-size: 14px; font-weight: 700; color: #b91c1c; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .log-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 10px 0; border-bottom: 1px solid #fff0f0; font-size: 13px;
+        }
+        .log-item:last-child { border-bottom: none; }
+        .log-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+        .log-text { flex: 1; color: #444; line-height: 1.5; }
+        .log-time { font-size: 11px; color: #aaa; white-space: nowrap; }
+        .log-empty { text-align: center; color: #aaa; font-size: 13px; padding: 16px 0; }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed; bottom: 24px; right: 24px;
+            background: #1a1a2e; color: white; padding: 12px 18px;
+            border-radius: 10px; font-size: 13px; z-index: 9999;
+            opacity: 0; transform: translateY(12px); transition: all 0.3s; pointer-events: none;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.success { border-left: 3px solid #22c55e; }
+        #toast.error   { border-left: 3px solid #ef4444; }
+        #toast.info    { border-left: 3px solid #f97316; }
+
+        @media (max-width: 640px) {
+            .hero-banner { flex-direction: column; }
+            .alerts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Topnav -->
+<div class="topnav">
+    <div class="topnav-brand">
+        <div class="pulse-dot"></div>
+        ⚠️ Low Attendance Alerts
+    </div>
+    <div class="topnav-right">
+        <button class="nav-btn" id="backBtn" onclick="goBack()">← Back</button>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+        <div class="hero-left">
+            <h1>⚠️ Low Attendance Monitor</h1>
+            <p>Students with attendance below 75% — immediate action required</p>
+        </div>
+        <div class="hero-stats">
+            <div class="hs-item">
+                <div class="hs-val" id="hsCritical">0</div>
+                <div class="hs-lbl">Critical (&lt;50%)</div>
+            </div>
+            <div class="hs-item">
+                <div class="hs-val" id="hsLow">0</div>
+                <div class="hs-lbl">Low (50–74%)</div>
+            </div>
+            <div class="hs-item">
+                <div class="hs-val" id="hsTotal">0</div>
+                <div class="hs-lbl">Total Alerts</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-bar">
+        <p>🔔 <strong id="bulkCount">0</strong> student-subject combinations need attention</p>
+        <button class="btn btn-red btn-sm" onclick="notifyAll()">📧 Notify All Students</button>
+        <button class="btn btn-orange btn-sm" onclick="exportAlerts()">⬇ Export CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="refreshAlerts()">↻ Refresh</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+        <div class="search-wrap">
+            <span class="si">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search student or subject…" oninput="renderAlerts()">
+        </div>
+        <select class="filter-select" id="subjectFilter" onchange="renderAlerts()">
+            <option value="all">All Subjects</option>
+        </select>
+        <select class="filter-select" id="sortFilter" onchange="renderAlerts()">
+            <option value="pct-asc">Worst First</option>
+            <option value="pct-desc">Best First</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="needed-desc">Most Classes Needed</option>
+        </select>
+    </div>
+
+    <!-- Severity Tabs -->
+    <div class="severity-tabs">
+        <div class="sev-tab all active" onclick="setSevFilter('all', this)">All Alerts</div>
+        <div class="sev-tab critical" onclick="setSevFilter('critical', this)">🚨 Critical (&lt;50%)</div>
+        <div class="sev-tab low"      onclick="setSevFilter('low', this)">⚠️ Low (50–74%)</div>
+    </div>
+
+    <!-- Alert Cards -->
+    <div class="alerts-grid" id="alertsGrid"></div>
+
+    <!-- Notification Log -->
+    <div class="log-panel">
+        <h3>📋 Notification Log</h3>
+        <div id="notifLog"><div class="log-empty">No notifications sent yet.</div></div>
+    </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/ui.js"></script>
+<script src="../js/db/db.js"></script>
+<script src="../js/db/db.student.js"></script>
+<script src="../js/db/db.teacher.js"></script>
+<script src="../js/db/db.admin.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/low-attendance.js"></script>
+</body>
+</html>

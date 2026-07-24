@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard — AttendSys</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="../css/ui.css">
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0d0d1a 0%, #1a0533 40%, #0a1628 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated background orbs ── */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.18;
+            pointer-events: none;
+            animation: floatOrb 12s ease-in-out infinite;
+            z-index: 0;
+        }
+        .bg-orb.o1 { width: 500px; height: 500px; background: #4facfe; top: -100px; left: -100px; animation-delay: 0s; }
+        .bg-orb.o2 { width: 400px; height: 400px; background: #a855f7; bottom: -80px; right: -80px; animation-delay: 4s; }
+        .bg-orb.o3 { width: 300px; height: 300px; background: #00f2fe; top: 40%; left: 50%; animation-delay: 8s; }
+
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50%       { transform: translate(30px, -30px) scale(1.08); }
+        }
+
+        /* ── Layout ── */
+        .layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 240px;
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            padding: 28px 22px 20px;
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4facfe, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .sidebar-brand span { display: block; font-size: 11px; color: rgba(255,255,255,0.4); font-weight: 400; margin-top: 3px; -webkit-text-fill-color: rgba(255,255,255,0.4); }
+
+        .sidebar nav { flex: 1; padding: 16px 0; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 22px; cursor: pointer; font-size: 13px;
+            color: rgba(255,255,255,0.5); border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background: rgba(79,172,254,0.08); color: rgba(255,255,255,0.9); }
+        .nav-item.active { background: rgba(79,172,254,0.12); color: #4facfe; border-left-color: #4facfe; }
+        .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+        .sidebar-footer {
+            padding: 16px 22px;
+            border-top: 1px solid rgba(255,255,255,0.07);
+            font-size: 12px; color: rgba(255,255,255,0.35);
+        }
+        .sidebar-footer .uname { color: rgba(255,255,255,0.8); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+
+        /* ── Main ── */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* ── Topbar ── */
+        .topbar {
+            padding: 18px 32px;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .topbar h1 { font-size: 20px; font-weight: 700; color: white; }
+        .topbar-right { display: flex; align-items: center; gap: 16px; }
+
+        /* ── Notification Bell ── */
+        .notif-btn {
+            position: relative; background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+            width: 40px; height: 40px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; font-size: 18px;
+            transition: background 0.2s;
+        }
+        .notif-btn:hover { background: rgba(255,255,255,0.12); }
+        .notif-badge {
+            position: absolute; top: -4px; right: -4px;
+            background: #ef4444; color: white; font-size: 10px;
+            font-weight: 700; border-radius: 50%; width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.2);} }
+
+        .notif-dropdown {
+            display: none; position: absolute; top: 52px; right: 0;
+            width: 320px; background: rgba(20,20,40,0.95);
+            backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 9999; overflow: hidden;
+        }
+        .notif-dropdown.open { display: block; animation: fadeDown 0.2s ease; }
+        @keyframes fadeDown { from{opacity:0;transform:translateY(-8px);} to{opacity:1;transform:translateY(0);} }
+
+        .notif-header { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 13px; font-weight: 700; color: white; }
+        .notif-item { padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; color: rgba(255,255,255,0.7); display: flex; gap: 10px; align-items: flex-start; }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item .ni-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+        .notif-item .ni-text { line-height: 1.5; }
+        .notif-item .ni-time { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 2px; }
+        .notif-empty { padding: 24px; text-align: center; color: rgba(255,255,255,0.3); font-size: 13px; }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #4facfe, #a855f7);
+            border: none; border-radius: 10px; color: white;
+            padding: 9px 18px; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: opacity 0.2s;
+        }
+        .refresh-btn:hover { opacity: 0.85; }
+
+        .logout-btn {
+            background: none; border: 1px solid rgba(239,68,68,0.5);
+            color: #ef4444; padding: 8px 16px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { background: rgba(239,68,68,0.1); }
+
+        /* ── Content ── */
+        .content { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+        /* ── Live indicator ── */
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3);
+            border-radius: 20px; padding: 4px 12px; font-size: 11px;
+            color: #22c55e; font-weight: 600;
+        }
+        .live-dot { width: 7px; height: 7px; background: #22c55e; border-radius: 50%; animation: pulse 1.5s infinite; }
+
+        /* ── Stat Cards ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 28px; }
+
+        .glass-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 18px;
+            padding: 24px;
+            transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+            animation: cardIn 0.5s ease both;
+        }
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+            border-color: rgba(79,172,254,0.3);
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .glass-card:nth-child(1) { animation-delay: 0.05s; }
+        .glass-card:nth-child(2) { animation-delay: 0.10s; }
+        .glass-card:nth-child(3) { animation-delay: 0.15s; }
+        .glass-card:nth-child(4) { animation-delay: 0.20s; }
+
+        .card-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; margin-bottom: 16px;
+        }
+        .ci-blue   { background: rgba(79,172,254,0.2); }
+        .ci-green  { background: rgba(34,197,94,0.2); }
+        .ci-orange { background: rgba(251,146,60,0.2); }
+        .ci-red    { background: rgba(239,68,68,0.2); }
+        .ci-purple { background: rgba(168,85,247,0.2); }
+
+        .card-value { font-size: 32px; font-weight: 800; color: white; line-height: 1; margin-bottom: 6px; }
+        .card-label { font-size: 12px; color: rgba(255,255,255,0.45); font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; }
+        .card-sub   { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 8px; }
+
+        .card-trend {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 12px; font-weight: 600; margin-top: 8px;
+            padding: 3px 8px; border-radius: 20px;
+        }
+        .trend-up   { background: rgba(34,197,94,0.15);  color: #22c55e; }
+        .trend-down { background: rgba(239,68,68,0.15);  color: #ef4444; }
+        .trend-flat { background: rgba(251,146,60,0.15); color: #fb923c; }
+
+        /* ── Charts Row ── */
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 28px; }
+
+        .chart-card {
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px; padding: 24px;
+            animation: cardIn 0.5s ease 0.25s both;
+        }
+
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .chart-header h3 { font-size: 15px; font-weight: 700; color: white; }
+
+        .chart-tabs { display: flex; gap: 6px; }
+        .chart-tab {
+            padding: 5px 12px; border-radius: 20px; font-size: 11px;
+            font-weight: 600; cursor: pointer; border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.4); background: transparent; transition: all 0.2s;
+        }
+        .chart-tab.active { background: linear-gradient(135deg,#4facfe,#a855f7); color: white; border-color: transparent; }
+
+        .chart-wrap { position: relative; height: 240px; }
+
+        /* ── Alerts Section ── */
+        .alerts-section { margin-bottom: 28px; animation: cardIn 0.5s ease 0.35s both; }
+        .section-title { font-size: 15px; font-weight: 700; color: white; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .alert-card {
+            background: rgba(239,68,68,0.08);
+            border: 1px solid rgba(239,68,68,0.2);
+            border-radius: 14px; padding: 16px 20px;
+            display: flex; align-items: center; gap: 16px;
+            margin-bottom: 10px; transition: border-color 0.2s;
+        }
+        .alert-card:hover { border-color: rgba(239,68,68,0.4); }
+        .alert-avatar {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: rgba(239,68,68,0.2); color: #ef4444;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; font-weight: 700; flex-shrink: 0;
+        }
+        .alert-info { flex: 1; }
+        .alert-name { font-size: 14px; font-weight: 600; color: white; margin-bottom: 2px; }
+        .alert-detail { font-size: 12px; color: rgba(255,255,255,0.45); }
+        .alert-pct { font-size: 22px; font-weight: 800; color: #ef4444; }
+
+        .alert-bar-wrap { width: 100%; background: rgba(255,255,255,0.08); border-radius: 20px; height: 5px; margin-top: 6px; }
+        .alert-bar { height: 5px; border-radius: 20px; background: linear-gradient(90deg,#ef4444,#fb923c); }
+
+        .no-alerts { text-align: center; padding: 32px; color: rgba(255,255,255,0.3); font-size: 14px; }
+
+        /* ── Bottom Row ── */
+        .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; animation: cardIn 0.5s ease 0.4s both; }
+
+        /* ── Subject Table ── */
+        .glass-table { width: 100%; border-collapse: collapse; }
+        .glass-table thead th {
+            padding: 10px 14px; text-align: left; font-size: 11px;
+            font-weight: 700; color: rgba(255,255,255,0.35);
+            text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        .glass-table tbody td { padding: 12px 14px; font-size: 13px; color: rgba(255,255,255,0.75); border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .glass-table tbody tr:last-child td { border-bottom: none; }
+        .glass-table tbody tr:hover td { background: rgba(255,255,255,0.03); }
+
+        .mini-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 20px; height: 6px; width: 80px; display: inline-block; vertical-align: middle; }
+        .mini-bar { height: 6px; border-radius: 20px; }
+        .mb-high   { background: linear-gradient(90deg,#22c55e,#4ade80); }
+        .mb-medium { background: linear-gradient(90deg,#fb923c,#fbbf24); }
+        .mb-low    { background: linear-gradient(90deg,#ef4444,#f87171); }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed; bottom: 28px; right: 28px;
+            background: rgba(20,20,40,0.95); backdrop-filter: blur(16px);
+            color: white; padding: 14px 20px; border-radius: 12px;
+            font-size: 13px; z-index: 9999; opacity: 0;
+            transform: translateY(16px); transition: all 0.3s; pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.success { border-left: 3px solid #22c55e; }
+        #toast.error   { border-left: 3px solid #ef4444; }
+        #toast.info    { border-left: 3px solid #4facfe; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+        @media (max-width: 900px) {
+            .charts-row, .bottom-row { grid-template-columns: 1fr; }
+            .sidebar { width: 60px; }
+            .sidebar-brand span, .nav-item span, .sidebar-footer .uname { display: none; }
+            .nav-item { justify-content: center; padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-orb o1"></div>
+<div class="bg-orb o2"></div>
+<div class="bg-orb o3"></div>
+
+<div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">🎓 AttendSys <span>Analytics</span></div>
+        <nav>
+            <div class="nav-item active"><span class="icon">📊</span><span>Analytics</span></div>
+            <div class="nav-item" onclick="window.location='admin.html'"><span class="icon">🛡️</span><span>Admin Panel</span></div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="uname" id="sidebarName">Admin</div>
+            <div>Administrator</div>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+        <!-- Topbar -->
+        <div class="topbar">
+            <div style="display:flex;align-items:center;gap:14px;">
+                <h1>Overview & Analytics</h1>
+                <div class="live-badge"><div class="live-dot"></div> Live</div>
+            </div>
+            <div class="topbar-right" style="position:relative;">
+                <!-- Notification Bell -->
+                <div style="position:relative;">
+                    <div class="notif-btn" onclick="toggleNotifications()" id="notifBtn">
+                        🔔
+                        <div class="notif-badge" id="notifBadge">0</div>
+                    </div>
+                    <div class="notif-dropdown" id="notifDropdown">
+                        <div class="notif-header">🔔 Alerts & Notifications</div>
+                        <div id="notifList"></div>
+                    </div>
+                </div>
+                <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+
+            <!-- Stat Cards -->
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <!-- Weekly Bar Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Weekly Attendance Trend</h3>
+                        <div class="chart-tabs">
+                            <button class="chart-tab active" onclick="switchChart('bar', this)">Bar</button>
+                            <button class="chart-tab" onclick="switchChart('line', this)">Line</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+                </div>
+
+                <!-- Subject Donut -->
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Attendance by Subject</h3></div>
+                    <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Low Attendance Alerts -->
+            <div class="alerts-section">
+                <div class="section-title">⚠️ Low Attendance Alerts <span style="font-size:12px;color:rgba(255,255,255,0.35);font-weight:400;">(below 75%)</span></div>
+                <div id="alertsList"></div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="bottom-row">
+                <!-- Subject Summary Table -->
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Subject-wise Summary</h3></div>
+                    <table class="glass-table">
+                        <thead><tr><th>Subject</th><th>Teacher</th><th>Avg %</th><th>Progress</th></tr></thead>
+                        <tbody id="subjectSummaryBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Today's Summary -->
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Today's Attendance</h3></div>
+                    <div id="todaySummaryCards"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/ui.js"></script>
+<script src="../js/db/db.js"></script>
+<script src="../js/db/db.admin.js"></script>
+<script src="../js/db/db.student.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/analytics.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report — AttendSys</title>
+    <link rel="stylesheet" href="../css/ui.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6fb; color: #1a1a2e; min-height: 100vh; }
+
+        /* ── Topnav ── */
+        .topnav {
+            background: white; border-bottom: 1px solid #e4e8f0;
+            padding: 0 28px; height: 58px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 200;
+        }
+        .topnav-brand { font-size: 16px; font-weight: 800; background: linear-gradient(135deg,#4facfe,#a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .topnav-right { display: flex; align-items: center; gap: 10px; }
+        .nav-btn { background: none; border: 1.5px solid #e4e8f0; color: #555; padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .nav-btn:hover { border-color: #4facfe; color: #4facfe; }
+        .logout-btn { background: none; border: 1.5px solid #fca5a5; color: #ef4444; padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .logout-btn:hover { background: #fef2f2; }
+
+        /* ── Layout ── */
+        .layout { display: flex; min-height: calc(100vh - 58px); }
+
+        /* ── Filter Panel ── */
+        .filter-panel {
+            width: 280px; flex-shrink: 0;
+            background: white; border-right: 1px solid #e4e8f0;
+            padding: 22px 20px; overflow-y: auto;
+        }
+        .fp-title { font-size: 13px; font-weight: 800; color: #1a1a2e; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+        .filter-group { margin-bottom: 20px; }
+        .filter-group label { display: block; font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 7px; }
+        .filter-group input,
+        .filter-group select {
+            width: 100%; padding: 9px 12px; border: 1.5px solid #e4e8f0;
+            border-radius: 9px; font-size: 13px; color: #1a1a2e; outline: none;
+            transition: border-color 0.2s; background: white;
+        }
+        .filter-group input:focus,
+        .filter-group select:focus { border-color: #4facfe; }
+
+        .date-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+        .btn-apply {
+            width: 100%; padding: 11px; background: linear-gradient(135deg,#4facfe,#a855f7);
+            color: white; border: none; border-radius: 10px; font-size: 13px;
+            font-weight: 700; cursor: pointer; margin-bottom: 10px;
+            box-shadow: 0 4px 14px rgba(79,172,254,0.25); transition: opacity 0.2s;
+        }
+        .btn-apply:hover { opacity: 0.88; }
+        .btn-reset { width: 100%; padding: 10px; background: #f4f6fb; color: #555; border: 1.5px solid #e4e8f0; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-reset:hover { border-color: #4facfe; color: #4facfe; }
+
+        .filter-divider { border: none; border-top: 1px solid #f0f2f8; margin: 18px 0; }
+
+        /* Summary pills in filter panel */
+        .summary-pills { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+        .summary-pill {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8f9ff; border-radius: 10px; padding: 10px 14px; font-size: 13px;
+        }
+        .summary-pill .sp-label { color: #888; font-size: 12px; }
+        .summary-pill .sp-val   { font-weight: 800; font-size: 16px; }
+        .sp-green  { color: #16a34a; }
+        .sp-red    { color: #dc2626; }
+        .sp-blue   { color: #2563eb; }
+        .sp-purple { color: #7c3aed; }
+
+        /* ── Main Content ── */
+        .main-content { flex: 1; padding: 24px 28px; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+        }
+        .toolbar-left { display: flex; align-items: center; gap: 10px; }
+        .toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+        .search-wrap { position: relative; }
+        .search-wrap input {
+            padding: 9px 12px 9px 36px; border: 1.5px solid #e4e8f0;
+            border-radius: 9px; font-size: 13px; outline: none; width: 240px;
+            transition: border-color 0.2s;
+        }
+        .search-wrap input:focus { border-color: #4facfe; }
+        .search-wrap .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #aaa; pointer-events: none; }
+
+        .result-count { font-size: 13px; color: #888; }
+
+        .btn-export {
+            display: flex; align-items: center; gap: 6px;
+            padding: 9px 16px; border-radius: 9px; font-size: 12px;
+            font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+        }
+        .btn-csv    { background: #dcfce7; color: #15803d; }
+        .btn-csv:hover { background: #bbf7d0; }
+        .btn-pdf    { background: #fee2e2; color: #b91c1c; }
+        .btn-pdf:hover { background: #fecaca; }
+        .btn-print  { background: #eff6ff; color: #1d4ed8; }
+        .btn-print:hover { background: #dbeafe; }
+
+        /* ── Table Card ── */
+        .table-card {
+            background: white; border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            overflow: hidden; flex: 1; display: flex; flex-direction: column;
+        }
+
+        .table-wrap { overflow-x: auto; flex: 1; }
+
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        thead th {
+            padding: 12px 16px; text-align: left; font-size: 11px;
+            font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.5px;
+            background: #f8f9ff; border-bottom: 2px solid #eef0f8;
+            white-space: nowrap; cursor: pointer; user-select: none;
+            transition: background 0.15s;
+        }
+        thead th:hover { background: #f0f2ff; color: #4facfe; }
+        thead th .sort-icon { margin-left: 4px; opacity: 0.4; font-size: 10px; }
+        thead th.sorted { color: #4facfe; }
+        thead th.sorted .sort-icon { opacity: 1; }
+
+        tbody td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #f4f6fb; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: #fafbff; }
+
+        /* Status badges */
+        .badge {
+            display: inline-block; padding: 3px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+        }
+        .badge-present  { background: #dcfce7; color: #15803d; }
+        .badge-absent   { background: #fee2e2; color: #b91c1c; }
+
+        /* Color row highlight */
+        tbody tr.row-absent td { background: rgba(239,68,68,0.03); }
+        tbody tr.row-absent td:first-child { border-left: 3px solid rgba(239,68,68,0.3); }
+        tbody tr.row-present td:first-child { border-left: 3px solid rgba(34,197,94,0.3); }
+
+        /* Pct bar inline */
+        .pct-cell { display: flex; align-items: center; gap: 8px; }
+        .pct-bar-wrap { background: #f0f2f8; border-radius: 20px; height: 6px; width: 70px; }
+        .pct-bar { height: 6px; border-radius: 20px; }
+        .pct-green  { background: #22c55e; }
+        .pct-yellow { background: #f59e0b; }
+        .pct-red    { background: #ef4444; }
+
+        /* ── Pagination ── */
+        .pagination {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 20px; border-top: 1px solid #f0f2f8;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .page-info { font-size: 13px; color: #888; }
+        .page-btns { display: flex; gap: 4px; }
+        .page-btn {
+            width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid #e4e8f0;
+            background: white; font-size: 13px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: #555; transition: all 0.15s;
+        }
+        .page-btn:hover { border-color: #4facfe; color: #4facfe; }
+        .page-btn.active { background: #4facfe; border-color: #4facfe; color: white; }
+        .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #888; }
+        .per-page-wrap select { padding: 5px 10px; border: 1.5px solid #e4e8f0; border-radius: 8px; font-size: 13px; outline: none; }
+
+        /* ── Empty state ── */
+        .empty-row td { text-align: center; padding: 48px; color: #aaa; font-size: 14px; }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed; bottom: 24px; right: 24px;
+            background: #1a1a2e; color: white; padding: 12px 18px;
+            border-radius: 10px; font-size: 13px; z-index: 9999;
+            opacity: 0; transform: translateY(12px); transition: all 0.3s; pointer-events: none;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.success { border-left: 3px solid #22c55e; }
+        #toast.error   { border-left: 3px solid #ef4444; }
+        #toast.info    { border-left: 3px solid #4facfe; }
+
+        /* ── Print styles ── */
+        @media print {
+            .topnav, .filter-panel, .toolbar-right, .pagination, #toast { display: none !important; }
+            .layout { display: block; }
+            .main-content { padding: 0; }
+            .table-card { box-shadow: none; border: 1px solid #ddd; }
+            body { background: white; }
+        }
+
+        @media (max-width: 900px) {
+            .filter-panel { width: 220px; }
+            .search-wrap input { width: 180px; }
+        }
+        @media (max-width: 640px) {
+            .layout { flex-direction: column; }
+            .filter-panel { width: 100%; border-right: none; border-bottom: 1px solid #e4e8f0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Topnav -->
+<div class="topnav">
+    <div class="topnav-brand">🎓 AttendSys — Attendance Report</div>
+    <div class="topnav-right">
+        <button class="nav-btn" id="backBtn" onclick="goBack()">← Back</button>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="layout">
+
+    <!-- Filter Panel -->
+    <div class="filter-panel">
+        <div class="fp-title">🔍 Filters</div>
+
+        <!-- Date Range -->
+        <div class="filter-group">
+            <label>Date Range</label>
+            <div class="date-row">
+                <input type="date" id="filterFrom" placeholder="From">
+                <input type="date" id="filterTo"   placeholder="To">
+            </div>
+        </div>
+
+        <!-- Subject -->
+        <div class="filter-group">
+            <label>Subject</label>
+            <select id="filterSubject">
+                <option value="all">All Subjects</option>
+            </select>
+        </div>
+
+        <!-- Student (hidden for student role) -->
+        <div class="filter-group" id="studentFilterGroup">
+            <label>Student</label>
+            <select id="filterStudent">
+                <option value="all">All Students</option>
+            </select>
+        </div>
+
+        <!-- Status -->
+        <div class="filter-group">
+            <label>Status</label>
+            <select id="filterStatus">
+                <option value="all">All</option>
+                <option value="PRESENT">Present</option>
+                <option value="ABSENT">Absent</option>
+            </select>
+        </div>
+
+        <button class="btn-apply" onclick="applyFilters()">Apply Filters</button>
+        <button class="btn-reset" onclick="resetFilters()">Reset</button>
+
+        <hr class="filter-divider">
+
+        <!-- Summary -->
+        <div class="fp-title" style="margin-bottom:12px;">📊 Summary</div>
+        <div class="summary-pills">
+            <div class="summary-pill">
+                <span class="sp-label">Total Records</span>
+                <span class="sp-val sp-blue" id="sumTotal">0</span>
+            </div>
+            <div class="summary-pill">
+                <span class="sp-label">Present</span>
+                <span class="sp-val sp-green" id="sumPresent">0</span>
+            </div>
+            <div class="summary-pill">
+                <span class="sp-label">Absent</span>
+                <span class="sp-val sp-red" id="sumAbsent">0</span>
+            </div>
+            <div class="summary-pill">
+                <span class="sp-label">Attendance %</span>
+                <span class="sp-val sp-purple" id="sumPct">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Search student, subject…" oninput="onSearch()">
+                </div>
+                <span class="result-count" id="resultCount"></span>
+            </div>
+            <div class="toolbar-right">
+                <button class="btn-export btn-csv"   onclick="exportCSV()">⬇ CSV</button>
+                <button class="btn-export btn-pdf"   onclick="exportPDF()">⬇ PDF</button>
+                <button class="btn-export btn-print" onclick="window.print()">🖨 Print</button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-card">
+            <div class="table-wrap">
+                <table id="reportTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortBy('date')"    data-col="date">    Date       <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('student')" data-col="student"> Student    <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('roll')"    data-col="roll">    Roll No    <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('subject')" data-col="subject"> Subject    <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('teacher')" data-col="teacher"> Teacher    <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('status')"  data-col="status">  Status     <span class="sort-icon">↕</span></th>
+                            <th onclick="sortBy('pct')"     data-col="pct">     Att %      <span class="sort-icon">↕</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <div class="page-info" id="pageInfo"></div>
+                <div class="per-page-wrap">
+                    Rows:
+                    <select id="perPageSel" onchange="onPerPageChange()">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+                <div class="page-btns" id="pageBtns"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/ui.js"></script>
+<script src="../js/db/db.js"></script>
+<script src="../js/db/db.student.js"></script>
+<script src="../js/db/db.teacher.js"></script>
+<script src="../js/db/db.admin.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/report.js"></script>
+</body>
+</html>
